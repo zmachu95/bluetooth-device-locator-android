@@ -4,7 +4,9 @@ A school project aimed at creating a practical Android application that allows u
 
 The application supports **English (`en-US`)** and **Czech (`cs-CZ`)** localizations.
 
----
+## Download
+
+You can download the latest installable `.apk` file from the [Releases](../../releases/latest) page.
 
 ## Key Features
 
@@ -12,35 +14,6 @@ The application supports **English (`en-US`)** and **Czech (`cs-CZ`)** localizat
 * **Location History Management:** Stores multiple timestamped locations per device, allowing users to inspect history, remove individual records, or keep only the most recent location.
 * **Interactive Map & Navigation:** Visualizes single or multiple saved locations with GPS/RSSI accuracy circles, displays the user's live position, and automatically targets the nearest stored location.
 * **Live Proximity & Compass Guidance:** Combines a smooth rotation-vector compass with a real-time RSSI proximity meter ("thermometer") for close-range tracking.
-
----
-
-## Core Technologies & Architecture
-
-* **Jetpack Compose & Material 3:** Modern declarative UI with lifecycle-aware sensor management.
-* **Room Persistence Library:** Local SQLite database storing tracked devices, locations, and signal strength cross-references.
-* **Android Bluetooth API (Classic & LE):** Dual scanning mechanism for discovering nearby active Bluetooth devices.
-* **Fused Location Provider API:** High-accuracy GPS positioning with automatic reaction to system location service toggles.
-* **OSMDroid (OpenStreetMap):** Map rendering with custom markers, accuracy radius overlays, and bounding-box camera framing.
-* **Android Sensor API:** Uses `TYPE_ROTATION_VECTOR` (with `TYPE_GEOMAGNETIC_ROTATION_VECTOR` fallback) for real-time azimuth calculation.
-
----
-
-## Requirements & Permissions
-
-### System Requirements
-* **Minimum SDK:** Android 7.0 (API level 24) or higher
-* **Hardware:** Physical Android device with Bluetooth, GPS/Location services, and Magnetometer/Accelerometer sensors (required for full sensor and scanning functionality)
-
-### Required Permissions
-The application requests the following runtime and manifest permissions depending on the Android version:
-
-* **`BLUETOOTH_SCAN` & `BLUETOOTH_CONNECT` (Android 12+):** Required to discover nearby Bluetooth devices and read their names.
-* **`BLUETOOTH` & `BLUETOOTH_ADMIN` (Android 11 and lower):** Legacy permissions for Bluetooth discovery.
-* **`ACCESS_FINE_LOCATION` & `ACCESS_COARSE_LOCATION`:** Required for obtaining GPS coordinates when storing or tracking devices, as well as for Bluetooth scanning on older Android versions.
-* **`INTERNET`:** Required by OSMDroid to download OpenStreetMap map tiles.
-
----
 
 ## Screenshots
 
@@ -62,6 +35,25 @@ The application requests the following runtime and manifest permissions dependin
 | :---: | :---: |
 | <img width="260" alt="Navigating to a Single Device Location" src="https://github.com/user-attachments/assets/17a5d54f-0681-4b18-aea8-a5fdc0c14909" /> | <img width="260" alt="Tracking Multiple Locations with Active Signal" src="https://github.com/user-attachments/assets/02c578dc-2a49-4e8f-b673-84bdd744dff3" /> |
 
+## Requirements & Permissions
 
+### System Requirements
+* **Minimum SDK:** Android 7.0 (API level 24) or higher
+* **Hardware:** Physical Android device with Bluetooth, GPS/Location services, and Magnetometer/Accelerometer sensors (required for full sensor and scanning functionality)
 
+### Required Permissions
+The application requests the following runtime and manifest permissions depending on the Android version:
 
+* **`BLUETOOTH_SCAN` & `BLUETOOTH_CONNECT` (Android 12+):** Required to discover nearby Bluetooth devices and read their names.
+* **`BLUETOOTH` & `BLUETOOTH_ADMIN` (Android 11 and lower):** Legacy permissions for Bluetooth discovery.
+* **`ACCESS_FINE_LOCATION` & `ACCESS_COARSE_LOCATION`:** Required for obtaining GPS coordinates when storing or tracking devices, as well as for Bluetooth scanning on older Android versions.
+* **`INTERNET`:** Required by OSMDroid to download OpenStreetMap map tiles.
+
+## Core Technologies & Architecture
+
+* **Jetpack Compose & Material 3:** Modern declarative UI with lifecycle-aware sensor management.
+* **Room Persistence Library:** Local SQLite database storing tracked devices, locations, and signal strength cross-references.
+* **Android Bluetooth API (Classic & LE):** Dual scanning mechanism for discovering nearby active Bluetooth devices.
+* **Fused Location Provider API:** High-accuracy GPS positioning with automatic reaction to system location service toggles.
+* **OSMDroid (OpenStreetMap):** Map rendering with custom markers, accuracy radius overlays, and bounding-box camera framing.
+* **Android Sensor API:** Uses `TYPE_ROTATION_VECTOR` (with `TYPE_GEOMAGNETIC_ROTATION_VECTOR` fallback) for real-time azimuth calculation.
