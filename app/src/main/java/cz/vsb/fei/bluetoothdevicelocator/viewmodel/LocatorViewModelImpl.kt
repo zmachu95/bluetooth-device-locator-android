@@ -53,7 +53,7 @@ class LocatorViewModelImpl(
     )
 
     override var cachedFindDeviceScreen : IScreen.FindDevice =
-        IScreen.FindDevice(null, null, null)
+        IScreen.FindDevice(null, emptyList(), emptyMap())
 
     override val currentLocation: StateFlow<LocationData?> = locationGateway.currentLocation.stateIn(
         scope = viewModelScope,
@@ -69,6 +69,15 @@ class LocatorViewModelImpl(
 
     override val devicesLastLocations: StateFlow<Map<DeviceEntity, LocationEntity?>> =
         repository.getDevicesLastLocation().stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyMap()
+        )
+
+    override val devicesLocations: StateFlow<Map<Long, List<LocationEntity>>> =
+        repository.getDevicesLocations().map { locationsMap ->
+            locationsMap.map { (device, locations) -> device.deviceId to locations}.toMap()
+        }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = emptyMap()
@@ -95,15 +104,34 @@ class LocatorViewModelImpl(
             initialValue = false
         )
 
-    override val nearbyDevicesSingleScan: StateFlow<List<DeviceData>> =
+    override val nearbyDevicesSingleScan: StateFlow<List<Pair<DeviceData, Double?>>> =
         combine(
             flow = bluetoothGateway.foundDevices,
-            flow2 = bluetoothGateway.scanState
-        ) { devices, state ->
+            flow2 = bluetoothGateway.scanState,
+            flow3 = locationGateway.currentLocation,
+            flow4 = devicesLastLocations
+        ) { devices, state, currentLocation, devicesLastLocations ->
             if (state == BluetoothScanState.CONTINUOUS_SCAN) {
                 emptyList()
             } else {
-                devices.values.sortedWith(this::nearbyDevicesComparator)
+                if (currentLocation != null) singleScanLocationCache = currentLocation
+                val effectiveCurrentLocation = currentLocation ?: singleScanLocationCache
+
+                val macAddressLocationShiftMap: Map<String, Double?> =
+                    devicesLastLocations.map { (device, location) ->
+                        device.macAddress to if (effectiveCurrentLocation != null) {
+                            location?.calculateDistanceTo(
+                                otherLatitude = effectiveCurrentLocation.latitude,
+                                otherLongitude = effectiveCurrentLocation.longitude
+                            )
+                        } else {
+                            null
+                        }
+                    }.toMap()
+
+                devices.map { (macAddress, deviceData) ->
+                    Pair(deviceData, macAddressLocationShiftMap[macAddress])
+                }.sortedWith(this::nearbyDevicesComparator)
             }
         }.stateIn(
             scope = viewModelScope,
@@ -127,6 +155,11 @@ class LocatorViewModelImpl(
             initialValue = emptyMap()
         )
 
+    /**
+     * Caches the current location when Bluetooth single scan is active.
+     */
+    private var singleScanLocationCache: LocationData? = null
+
     override fun areLocationServicesEnabled(): Boolean =
         locationGateway.areLocationServicesEnabled()
 
@@ -141,6 +174,7 @@ class LocatorViewModelImpl(
                 stopBluetoothScan()
             } else if (currentScreen == IScreen.StoreNearbyDevices) {
                 stopBluetoothScan()
+                singleScanLocationCache = null
             }
         }
 
@@ -207,7 +241,10 @@ class LocatorViewModelImpl(
     }
 
     override fun resumeFindDeviceSensors() {
-        bluetoothGateway.startScan(isContinuous = true)
+        bluetoothGateway.startScan(
+            isContinuous = true,
+            alternativeSingleScanStopStrategy = null
+        )
         locationGateway.startLocationUpdates()
         compassGateway.startCompassUpdates()
     }
@@ -236,7 +273,11 @@ class LocatorViewModelImpl(
     }
 
     override fun startBluetoothScan(isContinuous: Boolean) {
-        bluetoothGateway.startScan(isContinuous)
+        if (!isContinuous) singleScanLocationCache = null
+        bluetoothGateway.startScan(
+            isContinuous = isContinuous,
+            alternativeSingleScanStopStrategy = if (!isContinuous) this::stopBluetoothScan else null
+        )
     }
 
     override fun startCompassUpdates() {
@@ -248,6 +289,7 @@ class LocatorViewModelImpl(
     }
 
     override fun stopBluetoothScan() {
+        locationGateway.stopLocationUpdates()
         bluetoothGateway.stopScan()
     }
 
@@ -256,8 +298,18 @@ class LocatorViewModelImpl(
      * @param first First device to compare.
      * @param second Second device to compare.
      */
-    private fun nearbyDevicesComparator(first: DeviceData, second: DeviceData): Int {
-        return if (first.rssi != second.rssi)
-            second.rssi.compareTo(first.rssi) else first.name.compareTo(second.name)
+    private fun nearbyDevicesComparator(first: Pair<DeviceData, Double?>, second: Pair<DeviceData, Double?>): Int {
+        return if ((first.second == null && second.second == null)
+                    || (first.second != null && second.second != null)) {
+            if (first.first.rssi != second.first.rssi) {
+                second.first.rssi.compareTo(first.first.rssi)
+            } else {
+                first.first.name.compareTo(second.first.name)
+            }
+        } else if (first.second == null) {
+            1;
+        } else {
+            -1;
+        }
     }
 }

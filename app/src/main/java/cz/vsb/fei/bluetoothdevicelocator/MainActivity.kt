@@ -41,6 +41,7 @@ class MainActivity : ComponentActivity() {
         val hasPermissions = hasNecessaryPermissions(permissionsMap)
 
         if (hasPermissions && hasHardwareReady()) {
+            viewModel.startLocationUpdates()
             viewModel.startBluetoothScan(false)
         } else if (!hasPermissions) {
             Toast.makeText(
@@ -167,6 +168,7 @@ class MainActivity : ComponentActivity() {
     private fun startSingleBluetoothScan() {
         val hasPermissions = hasNecessaryPermissions()
         if (hasPermissions && hasHardwareReady()) {
+            viewModel.startLocationUpdates()
             viewModel.startBluetoothScan(false)
         } else if (!hasPermissions) {
             bluetoothSingleScanPermissionLauncher.launch(applicationPermissions)
@@ -176,13 +178,13 @@ class MainActivity : ComponentActivity() {
     /**
      * Starts finding a specific device with permissions check.
      * @param device Device to find.
-     * @param location Location of the device.
-     * @param deviceLocationRssi Value of RSSI for the device at the location.
+     * @param locations Known locations of the device.
+     * @param deviceLocationsRssi Values of RSSI for the device at each location.
      */
     private fun startFindingDevice(device: DeviceEntity?,
-                                   location: LocationEntity?,
-                                   deviceLocationRssi: Float?) {
-        viewModel.cachedFindDeviceScreen = IScreen.FindDevice(device, location, deviceLocationRssi)
+                                   locations: List<LocationEntity>,
+                                   deviceLocationsRssi: Map<Long, Float>) {
+        viewModel.cachedFindDeviceScreen = IScreen.FindDevice(device, locations, deviceLocationsRssi)
         val hasPermissions = hasNecessaryPermissions()
         if (hasPermissions) {
             viewModel.startBluetoothScan(true)

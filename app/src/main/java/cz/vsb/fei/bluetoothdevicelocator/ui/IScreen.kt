@@ -46,14 +46,14 @@ sealed interface IScreen {
         val device: DeviceEntity?,
 
         /**
-         * Device's saved location.
+         * Device's saved locations.
          */
-        val location: LocationEntity?,
+        val locations: List<LocationEntity>,
 
         /**
-         * RSSI value for the device and the location.
+         * RSSI values for the device at each location.
          */
-        val deviceLocationRssi: Float?,
+        val deviceLocationsRssi: Map<Long, Float>,
 
     ) : IScreen
 }

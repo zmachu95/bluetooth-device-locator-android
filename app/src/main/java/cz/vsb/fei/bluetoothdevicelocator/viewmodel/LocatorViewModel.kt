@@ -45,6 +45,11 @@ abstract class LocatorViewModel : ViewModel() {
     abstract val devicesLastLocations: StateFlow<Map<DeviceEntity, LocationEntity?>>
 
     /**
+     * Gets "hot" flow of all stored locations grouped by device ID.
+     */
+    abstract val devicesLocations: StateFlow<Map<Long, List<LocationEntity>>>
+
+    /**
      * Gets "hot" flow of RSSI values mapped to device-location pairs.
      */
     abstract val devicesLocationsSignalData : StateFlow<Map<Pair<Long, Long>, Float>>
@@ -56,8 +61,9 @@ abstract class LocatorViewModel : ViewModel() {
 
     /**
      * Gets "hot" flow of nearby active devices from a single Bluetooth scan.
+     * Devices are paired with distance from their last known location.
      */
-    abstract val nearbyDevicesSingleScan: StateFlow<List<DeviceData>>
+    abstract val nearbyDevicesSingleScan: StateFlow<List<Pair<DeviceData, Double?>>>
 
     /**
      * Gets "hot" flow of nearby active devices from a continuous Bluetooth scan.

@@ -80,6 +80,13 @@ class LocatorRepository(context: Context) {
     }
 
     /**
+     * Gets all stored locations grouped by device.
+     * @return Flow of map containing devices and their stored locations.
+     */
+    fun getDevicesLocations(): Flow<Map<DeviceEntity, List<LocationEntity>>> =
+        db.deviceDao().getDevicesLocations()
+
+    /**
      * Gets signal data for all devices and their locations.
      * @return Flow with list of signal data for all devices and their locations.
      */

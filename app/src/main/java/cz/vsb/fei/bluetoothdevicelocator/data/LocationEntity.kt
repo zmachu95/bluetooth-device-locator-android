@@ -97,12 +97,12 @@ data class LocationEntity (
     /**
      * Calculates the net location accuracy, combining GPS and RSSI accuracies.
      * @param otherAccuracy Accuracy of the other GPS location.
-     * @param rssi RSSI value at the other location in dBm.
+     * @param thisLocationRssi RSSI value at this location in dBm.
      * @return Net location accuracy in meters.
      */
-    fun calculateNetAccuracy(otherAccuracy: Double, rssi: Float): Double {
+    fun calculateNetAccuracy(otherAccuracy: Double, thisLocationRssi: Float): Double {
         val accuracyImperfection = this.accuracy + otherAccuracy
-        val rssiDistance = calculateDistanceFromRssi(rssi)
+        val rssiDistance = calculateDistanceFromRssi(thisLocationRssi)
 
         return accuracyImperfection + rssiDistance
     }

@@ -59,4 +59,6 @@
     <string name="compass_arrow_image">Střelka kompasu</string>
     <string name="proximity_thermometer_image">Teploměr se sílou signálu</string>
     <string name="my_location_label">Moje poloha</string>
+    <string name="location_shift_label">Posun vůči poslední poloze: %1$1.0f m</string>
+    <string name="show_all_locations_label">Zobrazit vše</string>
 </resources>

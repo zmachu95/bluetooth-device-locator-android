@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -20,7 +21,7 @@ import cz.vsb.fei.bluetoothdevicelocator.R
 
 /**
  * Defines screen for storing nearby devices.
- * @param foundDevices List of found devices.
+ * @param foundDevices List of found devices and their last known location shifts in meters.
  * @param isScanning Flag whether scanning is in progress.
  * @param onStartScan Callback to use when starting scan.
  * @param onStopScan Callback to use when stopping scan.
@@ -29,7 +30,7 @@ import cz.vsb.fei.bluetoothdevicelocator.R
  */
 @Composable
 fun StoreNearbyDevicesScreen(
-    foundDevices: List<DeviceData>,
+    foundDevices: List<Pair<DeviceData, Double?>>,
     isScanning: Boolean,
     onStartScan: () -> Unit,
     onStopScan: () -> Unit,
@@ -66,11 +67,12 @@ fun StoreNearbyDevicesScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.weight(1f)
             ) {
-                items(foundDevices) { device ->
+                items(foundDevices) { (device, locationShift) ->
                     DeviceCard(
                         deviceName = device.name,
                         deviceMacAddress = device.macAddress,
                         deviceRssi = device.rssi,
+                        lastLocationShift = locationShift,
                         isSaveButtonEnabled = !isScanning,
                         onSaveDevice = { onSaveDevice(device) }
                     )
@@ -170,6 +172,7 @@ private fun DeviceCard(
     deviceName: String,
     deviceMacAddress: String,
     deviceRssi: Float,
+    lastLocationShift: Double?,
     isSaveButtonEnabled: Boolean,
     onSaveDevice: () -> Unit,
 ) {
@@ -207,7 +210,21 @@ private fun DeviceCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = signalColor
                 )
+
+                if (lastLocationShift != null && lastLocationShift >= 1.0) {
+                    Spacer(Modifier.height(4.dp))
+
+                    Text(
+                        text = stringResource(R.string.location_shift_label)
+                            .format(lastLocationShift),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.tertiary,
+                        fontStyle = FontStyle.Italic
+                    )
+                }
             }
+
+            Spacer(Modifier.width(12.dp))
 
             Button(
                 enabled = isSaveButtonEnabled,
@@ -230,9 +247,9 @@ private fun DeviceCard(
 fun StoreNearbyDevicesScreenPreview() {
 
     val mockScanned = listOf(
-        DeviceData(name = "JBL Flip 6", macAddress = "00:11:22:33:44:55", rssi = -55f),
-        DeviceData(name = "", macAddress = "AA:CC:EE:11:22:33", rssi = -72f),
-        DeviceData(name = "Galaxy Watch", macAddress = "44:55:66:77:88:99", rssi = -91f)
+        Pair(DeviceData(name = "JBL Flip 6", macAddress = "00:11:22:33:44:55", rssi = -55f), null),
+        Pair(DeviceData(name = "", macAddress = "AA:CC:EE:11:22:33", rssi = -72f), 20.0),
+        Pair(DeviceData(name = "Galaxy Watch", macAddress = "44:55:66:77:88:99", rssi = -91f), 30.0)
     )
 
     val mockEmpty = emptyList<DeviceData>()

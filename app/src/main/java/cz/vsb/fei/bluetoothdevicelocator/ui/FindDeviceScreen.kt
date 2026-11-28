@@ -94,8 +94,8 @@ private const val RSSI_PROXIMITY_METER_MAX_FRACTION = 1f
 /**
  * Defines screen for finding a device.
  * @param device Device to find.
- * @param deviceLocation Location of the device.
- * @param deviceLocationRssi Value of RSSI for the device at the location.
+ * @param deviceLocations Locations of the device.
+ * @param deviceLocationsRssi Value of RSSI for the device at each location.
  * @param currentLocation Current location of the phone.
  * @param currentRssi Currently measured RSSI for the device.
  * @param azimuthDegrees Current azimuth of the phone in degrees.
@@ -107,8 +107,9 @@ private const val RSSI_PROXIMITY_METER_MAX_FRACTION = 1f
 @Composable
 fun FindDeviceScreen(
     device: DeviceEntity?,
-    deviceLocation: LocationEntity?,
-    deviceLocationRssi: Float,
+    closestLocation: LocationEntity?,
+    deviceLocations: List<LocationEntity>,
+    deviceLocationsRssi: Map<Long, Float>,
     currentLocation: LocationData?,
     currentRssi: Float?,
     azimuthDegrees: Float,
@@ -118,6 +119,7 @@ fun FindDeviceScreen(
     mapContent: (@Composable () -> Unit)? = null
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
+    val effectiveClosestLocation = closestLocation ?: deviceLocations.firstOrNull()
 
     // register listener which will restart / stop Bluetooth, location and sensor updates
     DisposableEffect(lifecycleOwner) {
@@ -135,7 +137,7 @@ fun FindDeviceScreen(
         }
     }
 
-    if (device == null || deviceLocation == null) {
+    if (device == null || effectiveClosestLocation == null) {
         ErrorScreenContent(
             errorMessage = stringResource(R.string.device_or_location_not_found),
             modifier = modifier
@@ -150,9 +152,8 @@ fun FindDeviceScreen(
             DeviceHeaderCard(
                 deviceName = device.name,
                 macAddress = device.macAddress,
-                locationTimestamp = deviceLocation.timestamp.toFormattedString(),
-                deviceLocation = deviceLocation,
-                deviceLocationRssi = deviceLocationRssi,
+                deviceLocation = effectiveClosestLocation,
+                deviceLocationRssi = deviceLocationsRssi[effectiveClosestLocation.locationId] ?: 0f,
                 currentLocation = currentLocation,
             )
 
@@ -168,8 +169,9 @@ fun FindDeviceScreen(
                 } else {
                     OsmDeviceLocatorMap(
                         device = device,
-                        deviceLocation = deviceLocation,
-                        deviceLocationRssi = deviceLocationRssi,
+                        closestLocation = effectiveClosestLocation,
+                        deviceLocations = deviceLocations,
+                        deviceLocationsRssi = deviceLocationsRssi,
                         currentLocation = currentLocation
                     )
                 }
@@ -187,7 +189,6 @@ fun FindDeviceScreen(
  * Defines header card for the FindDevice screen.
  * @param deviceName Name of the device.
  * @param macAddress MAC address of the device.
- * @param locationTimestamp Timestamp of the location.
  * @param deviceLocation Location of the device.
  * @param deviceLocationRssi Value of RSSI for the device at the location.
  * @param currentLocation Current location of the phone.
@@ -196,7 +197,6 @@ fun FindDeviceScreen(
 private fun DeviceHeaderCard(
     deviceName: String,
     macAddress: String,
-    locationTimestamp: String,
     deviceLocation: LocationEntity,
     deviceLocationRssi: Float,
     currentLocation: LocationData?,
@@ -239,7 +239,7 @@ private fun DeviceHeaderCard(
                 Spacer(Modifier.width(8.dp))
 
                 Text(
-                    text = locationTimestamp,
+                    text = deviceLocation.timestamp.toFormattedString(),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -430,14 +430,15 @@ private fun FindDeviceScreenPreview() {
     MaterialTheme {
         FindDeviceScreen(
             device = mockDevice,
-            deviceLocation = mockLocation,
-            deviceLocationRssi = -50.0f,
+            closestLocation = mockLocation,
+            deviceLocations = listOf(mockLocation),
+            deviceLocationsRssi = mapOf(mockLocation.locationId to -50.0f),
             currentLocation = mockCurrentLocation,
             currentRssi = -70f,
             azimuthDegrees = 90f,
             onResumeSensors = {},
             onPauseSensors = {},
-            mapContent = {MapPlaceholder()}
+            mapContent = { MapPlaceholder() }
         )
     }
 }

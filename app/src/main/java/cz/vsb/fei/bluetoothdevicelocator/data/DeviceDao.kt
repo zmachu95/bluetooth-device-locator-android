@@ -130,4 +130,15 @@ interface DeviceDao {
      */
     @Query("SELECT deviceId FROM DeviceEntity WHERE macAddress = :macAddress")
     suspend fun getDeviceIdByMacAddress(macAddress: String): Long?
+
+    /**
+     * Gets all stored locations grouped by device.
+     * @return Flow of map containing devices and their stored locations.
+     */
+    @Query("SELECT DeviceEntity.*, LocationEntity.* FROM DeviceEntity " +
+            "JOIN DeviceLocationCrossRef ON DeviceEntity.deviceId = DeviceLocationCrossRef.deviceId " +
+            "JOIN LocationEntity ON DeviceLocationCrossRef.locationId = LocationEntity.locationId " +
+            "ORDER BY LocationEntity.epochMilliseconds DESC"
+    )
+    fun getDevicesLocations(): Flow<Map<DeviceEntity, List<LocationEntity>>>
 }

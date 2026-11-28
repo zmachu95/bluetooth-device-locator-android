@@ -24,6 +24,7 @@ import cz.vsb.fei.bluetoothdevicelocator.R
  * @param devices List of tracked devices.
  * @param onUseLastLocation Callback to use when finding a device via its last location.
  * @param onSelectLocation Callback to use when selecting a specific device location.
+ * @param onShowAllLocations Callback to use when showing all device locations.
  * @param onDeleteDevice Callback to use when deleting a device.
  * @param onDeleteAllDevices Callback to use when deleting all devices.
  * @param modifier Modifier to apply to the layout.
@@ -33,6 +34,7 @@ fun ShowTrackedDevicesScreen(
     devices: List<DeviceEntity>,
     onUseLastLocation: (deviceId: Long) -> Unit,
     onSelectLocation: (deviceId: Long) -> Unit,
+    onShowAllLocations: (deviceId: Long) -> Unit,
     onDeleteDevice: (deviceId: Long) -> Unit,
     onDeleteAllDevices: () -> Unit,
     modifier: Modifier = Modifier
@@ -90,7 +92,8 @@ fun ShowTrackedDevicesScreen(
                         deviceMacAddress = device.macAddress,
                         deleteDeviceCallback = { onDeleteDevice(device.deviceId) },
                         onCardClick = { onUseLastLocation(device.deviceId) },
-                        selectLocationCallback = { onSelectLocation(device.deviceId) }
+                        selectLocationCallback = { onSelectLocation(device.deviceId) },
+                        showAllLocationsCallback = { onShowAllLocations(device.deviceId) }
                     )
                 }
             }
@@ -175,7 +178,8 @@ private fun DeviceCard(
     deviceMacAddress: String,
     deleteDeviceCallback: () -> Unit,
     onCardClick: () -> Unit,
-    selectLocationCallback: () -> Unit
+    selectLocationCallback: () -> Unit,
+    showAllLocationsCallback: () -> Unit
 ) {
     Card(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onCardClick)
@@ -196,7 +200,8 @@ private fun DeviceCard(
             Spacer(Modifier.height(8.dp))
 
             DeviceCardBottomRow(
-                selectLocationCallback = selectLocationCallback
+                selectLocationCallback = selectLocationCallback,
+                showAllLocationsCallback = showAllLocationsCallback
             )
         }
     }
@@ -208,37 +213,66 @@ private fun DeviceCard(
  */
 @Composable
 private fun DeviceCardBottomRow(
-    selectLocationCallback: () -> Unit
+    selectLocationCallback: () -> Unit,
+    showAllLocationsCallback: () -> Unit
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+    Column (
+
     ) {
         Text(
             text = stringResource(R.string.tracked_devices_card_prompt),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.primary
         )
 
-        OutlinedButton(
-            onClick = selectLocationCallback,
-            colors = ButtonDefaults.outlinedButtonColors(
-                contentColor = MaterialTheme.colorScheme.secondary
-            ),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+        Spacer(Modifier.padding(4.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = Icons.Default.LocationOn,
-                contentDescription = null,
-                modifier = Modifier.size(16.dp))
+            OutlinedButton(
+                onClick = showAllLocationsCallback,
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = MaterialTheme.colorScheme.secondary
+                ),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.LocationOn,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp))
 
-            Spacer(Modifier.width(4.dp))
+                Spacer(Modifier.width(4.dp))
 
-            Text(
-                text = stringResource(R.string.show_history_button_caption),
-                style = MaterialTheme.typography.bodyMedium
-            )
+                Text(
+                    text = stringResource(R.string.show_all_locations_label),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+
+            OutlinedButton(
+                onClick = selectLocationCallback,
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = MaterialTheme.colorScheme.secondary
+                ),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.LocationOn,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp))
+
+                Spacer(Modifier.width(4.dp))
+
+                Text(
+                    text = stringResource(R.string.show_history_button_caption),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
         }
     }
 }
@@ -316,6 +350,7 @@ fun ShowTrackedDevicesScreenPreview() {
             devices = mockDevicesFull,
             onUseLastLocation = {},
             onSelectLocation = {},
+            onShowAllLocations = {},
             onDeleteDevice = {},
             onDeleteAllDevices =  {})
     }

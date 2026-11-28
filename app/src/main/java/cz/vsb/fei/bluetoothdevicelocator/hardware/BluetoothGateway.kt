@@ -56,6 +56,11 @@ class BluetoothGateway(private val context: Context) {
     private val _scanState = MutableStateFlow(BluetoothScanState.NOT_ACTIVE)
 
     /**
+     * Alternative single-use strategy to stop Bluetooth scanning.
+     */
+    private var alternativeSingleScanStopStrategy: (() -> Unit)? = null
+
+    /**
      * Running device's Bluetooth manager.
      */
     private val bluetoothManager: BluetoothManager? =
@@ -115,14 +120,20 @@ class BluetoothGateway(private val context: Context) {
 
     /**
      * Starts Bluetooth scanning for nearby devices.
+     * @param isContinuous Flag whether scanning should be continuous.
+     * @param alternativeSingleScanStopStrategy Alternative strategy to stop single-scan Bluetooth scanning.
      */
-    fun startScan(isContinuous: Boolean) {
+    fun startScan(
+        isContinuous: Boolean,
+        alternativeSingleScanStopStrategy: (() -> Unit)?
+    ) {
         if (_scanState.value.isActive || !hasBluetoothScanPermission()) return
         if (!isContinuous && !isBluetoothEnabled()) return
 
         _foundDevices.update { emptyMap() }
         _scanState.update { if (isContinuous)
             BluetoothScanState.CONTINUOUS_SCAN else BluetoothScanState.SINGLE_SCAN }
+        this.alternativeSingleScanStopStrategy = alternativeSingleScanStopStrategy
         startBluetoothClassicScanning(true)
         startBluetoothLeScanning()
     }
@@ -140,6 +151,7 @@ class BluetoothGateway(private val context: Context) {
                the devices in Nearby Devices screen */
             _foundDevices.update { emptyMap() }
         }
+        alternativeSingleScanStopStrategy = null
         _scanState.update { BluetoothScanState.NOT_ACTIVE }
     }
 
@@ -172,6 +184,18 @@ class BluetoothGateway(private val context: Context) {
     }
 
     /**
+     * Invokes single-scan stop strategy.
+     */
+    private fun invokeSingleScanStopStrategy() {
+        if (alternativeSingleScanStopStrategy != null) {
+            alternativeSingleScanStopStrategy?.invoke()
+            alternativeSingleScanStopStrategy = null
+        } else {
+            stopScan()
+        }
+    }
+
+    /**
      * Callback called when classic Bluetooth discovery finishes.
      */
     private fun onDiscoveryFinished() {
@@ -185,7 +209,7 @@ class BluetoothGateway(private val context: Context) {
             }
             startBluetoothClassicScanning(false)
         } else {
-            stopScan()
+            invokeSingleScanStopStrategy()
         }
     }
 
@@ -199,7 +223,7 @@ class BluetoothGateway(private val context: Context) {
             stopBluetoothClassicScanning(false)
             stopBluetoothLeScanning()
         } else {
-            stopScan()
+            invokeSingleScanStopStrategy()
         }
     }
 
@@ -337,5 +361,4 @@ class BluetoothGateway(private val context: Context) {
             isClassicReceiverRegistered = false
         }
     }
-
 }

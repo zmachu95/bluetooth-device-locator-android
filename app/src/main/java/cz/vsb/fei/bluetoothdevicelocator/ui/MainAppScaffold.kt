@@ -45,7 +45,7 @@ fun MainAppScaffold(
     onStartBluetoothScan: () -> Unit,
     onDeviceStoredSuccessfully: () -> Unit,
     onLocationUnavailable: () -> Unit,
-    initializeFindDeviceScreen: (DeviceEntity?, LocationEntity?, Float?) -> Unit
+    initializeFindDeviceScreen: (DeviceEntity?, List<LocationEntity>, Map<Long, Float>) -> Unit
 ) {
 
     /**
@@ -168,8 +168,8 @@ fun MainAppScaffold(
             is IScreen.FindDevice -> FindDeviceScreen(
                 viewModel = viewModel,
                 device = (currentScreen as IScreen.FindDevice).device,
-                location = (currentScreen as IScreen.FindDevice).location,
-                deviceLocationRssi = (currentScreen as IScreen.FindDevice).deviceLocationRssi,
+                locations = (currentScreen as IScreen.FindDevice).locations,
+                deviceLocationsRssi = (currentScreen as IScreen.FindDevice).deviceLocationsRssi,
                 innerPadding = innerPadding
             )
         }
@@ -180,27 +180,29 @@ fun MainAppScaffold(
  * Provides launcher for FindDevice screen.
  * @param viewModel Locator view model.
  * @param device Device to find.
- * @param location Location of the device.
- * @param deviceLocationRssi Value of RSSI for the device at the location.
+ * @param locations Locations of the device.
+ * @param deviceLocationsRssi Values of RSSI for the device at each location.
  * @param innerPadding Padding values.
  */
 @Composable
 private fun FindDeviceScreen(
     viewModel: LocatorViewModel,
     device: DeviceEntity?,
-    location: LocationEntity?,
-    deviceLocationRssi: Float?,
+    locations: List<LocationEntity>,
+    deviceLocationsRssi: Map<Long, Float>,
     innerPadding: PaddingValues
 ) {
     val nearbyDevicesContinuousScan by viewModel.nearbyDevicesContinuousScan.collectAsState()
     val azimuthAngle by viewModel.azimuthAngle.collectAsState()
     val currentLocation by viewModel.currentLocation.collectAsState()
     val currentDeviceRssi = nearbyDevicesContinuousScan[device?.macAddress]?.rssi
+    val closestLocation =  getClosestDistance(locations, currentLocation)
 
     FindDeviceScreen(
         device = device,
-        deviceLocation = location,
-        deviceLocationRssi = deviceLocationRssi ?: 0f,
+        closestLocation = closestLocation,
+        deviceLocations = locations,
+        deviceLocationsRssi = deviceLocationsRssi,
         currentLocation = currentLocation,
         currentRssi = currentDeviceRssi,
         azimuthDegrees = azimuthAngle,
@@ -223,10 +225,11 @@ private fun ShowTrackedDevicesScreen(
     viewModel: LocatorViewModel,
     savedDevices: Map<Long, DeviceEntity>,
     devicesLocationsSignalData: Map<Pair<Long, Long>, Float>,
-    initializeFindDeviceScreen: (DeviceEntity?, LocationEntity?, Float?) -> Unit,
+    initializeFindDeviceScreen: (DeviceEntity?, List<LocationEntity>, Map<Long, Float>) -> Unit,
     innerPadding: PaddingValues
 ) {
     val devicesLastLocations by viewModel.devicesLastLocations.collectAsState()
+    val devicesLocations by viewModel.devicesLocations.collectAsState()
 
     ShowTrackedDevicesScreen(
         devices = savedDevices.values.toList(),
@@ -235,18 +238,22 @@ private fun ShowTrackedDevicesScreen(
                 IScreen.SingleDeviceLocations(savedDevices[deviceId])
             )
         },
+        onShowAllLocations = { deviceId ->
+            val device = savedDevices[deviceId]
+            val locations = devicesLocations[deviceId] ?: emptyList()
+            val deviceLocationsRssi = devicesLocationsSignalData.filter { it.key.first == deviceId }.map { it.key.second to it.value }.toMap()
+
+            initializeFindDeviceScreen(device, locations, deviceLocationsRssi)
+        },
         onDeleteDevice = { deviceId ->
             viewModel.removeDevice(deviceId)
         },
         onUseLastLocation = { deviceId ->
             val device = savedDevices[deviceId]
             val location = if (device != null) devicesLastLocations[device] else null
-            val deviceLocationPair = Pair(
-                device?.deviceId ?: -1, location?.locationId ?: -1
-            )
-            val deviceLocationRssi = devicesLocationsSignalData[deviceLocationPair]
+            val deviceLocationsRssi = devicesLocationsSignalData.filter { it.key.first == deviceId }.map { it.key.second to it.value }.toMap()
 
-            initializeFindDeviceScreen(device,location, deviceLocationRssi)
+            initializeFindDeviceScreen(device, if (location != null) listOf(location) else emptyList(), deviceLocationsRssi)
         },
         onDeleteAllDevices = { viewModel.removeAllDevices() },
         modifier = Modifier.padding(innerPadding)
@@ -266,21 +273,21 @@ private fun SingleDeviceLocationsScreen(
     viewModel: LocatorViewModel,
     device: DeviceEntity?,
     devicesLocationsSignalData: Map<Pair<Long, Long>, Float>,
-    initializeFindDeviceScreen: (DeviceEntity?, LocationEntity?, Float?) -> Unit,
+    initializeFindDeviceScreen: (DeviceEntity?, List<LocationEntity>, Map<Long, Float>)  -> Unit,
     innerPadding: PaddingValues
 ) {
     val deviceLocations by viewModel.getLocationsForDevice(device?.deviceId)
         .collectAsState(initial = emptyMap())
+    val deviceLocationsRssi = devicesLocationsSignalData.filter { it.key.first == device?.deviceId }
+        .map { it.key.second to it.value }.toMap()
 
     SingleDeviceLocationsScreen(
         device = device,
         locations = deviceLocations.values.toList(),
         onSelectSpecificLocation = { locationId ->
             val location = deviceLocations[locationId]
-            val deviceLocationPair = Pair(device?.deviceId ?: -1, locationId)
-            val deviceLocationRssi = devicesLocationsSignalData[deviceLocationPair]
 
-            initializeFindDeviceScreen(device, location, deviceLocationRssi)
+            initializeFindDeviceScreen(device, if (location != null) listOf(location) else emptyList(), deviceLocationsRssi)
         },
         onDeleteLocation = { locationId ->
             if (device != null) {
@@ -294,6 +301,21 @@ private fun SingleDeviceLocationsScreen(
         },
         modifier = Modifier.padding(innerPadding)
     )
+}
+
+private fun getClosestDistance(locations: List<LocationEntity>, currentLocation: LocationData?): LocationEntity? {
+    return if (currentLocation != null) {
+        locations.fold(null, { closest, location ->
+            if (closest == null
+                    || location.calculateDistanceTo(currentLocation.latitude, currentLocation.longitude)
+                    < closest.calculateDistanceTo(currentLocation.latitude, currentLocation.longitude))
+                location
+            else
+                closest
+        })
+    } else {
+        null
+    }
 }
 
 /**
@@ -318,14 +340,15 @@ fun MainAppScaffoldPreview() {
 
         override val allDevices = MutableStateFlow(devices.associateBy { it.deviceId }.toMap())
         override val azimuthAngle = MutableStateFlow(0f)
-        override var cachedFindDeviceScreen: IScreen.FindDevice = IScreen.FindDevice(null, null, null)
+        override var cachedFindDeviceScreen: IScreen.FindDevice = IScreen.FindDevice(null, emptyList(), emptyMap())
         override val currentLocation = MutableStateFlow(LocationData(49.8306, 18.1624, 21.5, Clock.System.now()))
         override val currentScreen = _currentScreen
+        override val devicesLocations: StateFlow<Map<Long, List<LocationEntity>>> = MutableStateFlow(emptyMap())
         override val devicesLastLocations = MutableStateFlow(devices.associateWith { locations.first() })
         override val devicesLocationsSignalData = MutableStateFlow<Map<Pair<Long, Long>, Float>>(emptyMap())
         override val isBluetoothPerformingSingleScan = MutableStateFlow(false)
         override val nearbyDevicesSingleScan = MutableStateFlow(devices.map { DeviceData(it.name, it.macAddress,
-            Random.nextDouble(-100.0, -20.0).toFloat()) }.toList())
+            Random.nextDouble(-100.0, -20.0).toFloat()) to 20.0 }.toList())
         override val nearbyDevicesContinuousScan = MutableStateFlow<Map<String, DeviceData>>(emptyMap())
         override fun areLocationServicesEnabled(): Boolean = true
         override fun startBluetoothScan(isContinuous: Boolean) {}
