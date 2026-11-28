@@ -70,10 +70,10 @@ fun ShowTrackedDevicesScreen(
             }
         } else {
             Text(
-                text = if (devices.size == 1) {
-                    stringResource(R.string.select_device_prompt_singular)
-                } else {
-                    stringResource(R.string.select_device_prompt_plural)
+                text = when(devices.size) {
+                    1 -> stringResource(R.string.select_device_prompt_1)
+                    in 2..4 -> stringResource(R.string.select_device_prompt_2_to_4)
+                    else -> stringResource(R.string.select_device_prompt_5_plus)
                 }.format(devices.size),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.fillMaxWidth(),

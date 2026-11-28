@@ -104,10 +104,10 @@ fun SingleDeviceLocationsScreen(
             Spacer(Modifier.height(12.dp))
 
             Text(
-                text = if (locations.size == 1) {
-                    stringResource(R.string.select_device_location_prompt_singular)
-                } else {
-                    stringResource(R.string.select_device_location_prompt_plural)
+                text = when (locations.size) {
+                    1 -> stringResource(R.string.select_device_location_prompt_1)
+                    in 2..4 -> stringResource(R.string.select_device_location_prompt_2_to_4)
+                    else -> stringResource(R.string.select_device_location_prompt_5_plus)
                 }.format(locations.size),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.fillMaxWidth(),

@@ -146,11 +146,11 @@ private fun ScreenHeader(
         }
     } else if (foundDevicesCount > 0) {
         Text(
-            text = stringResource(R.string.found_devices_label)
-                .format(foundDevicesCount, if (foundDevicesCount > 1)
-                    stringResource(R.string.found_devices_label_plural) else
-                    stringResource(R.string.found_devices_label_singular)
-                ),
+            text = when (foundDevicesCount) {
+                1 -> stringResource(R.string.found_devices_label_1)
+                in 2..4 -> stringResource(R.string.found_devices_label_2_to_4)
+                else -> stringResource(R.string.found_devices_label_5_plus)
+            }.format(foundDevicesCount),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.outline,
             modifier = Modifier.fillMaxWidth(),
