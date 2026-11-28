@@ -1,6 +1,6 @@
 # Bluetooth Device Locator (Android)
 
-A school project aimed at creating a practical Android application that allows users to scan for nearby Bluetooth devices and save their GPS locations. Stored locations can later be visualized on an interactive OpenStreetMap view and used to track down or navigate back to the devices using GPS distance, RSSI signal strength, and a built-in compass.
+A school project aimed at creating an Android application that allows users to scan for nearby Bluetooth devices and save their GPS locations. Stored locations can later be visualized on an interactive OpenStreetMap view and used to track down or navigate back to the devices using GPS distance, RSSI signal strength, and a built-in compass.
 
 The application supports **English (`en-US`)** and **Czech (`cs-CZ`)** localizations.
 
